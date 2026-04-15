@@ -101,7 +101,7 @@ agent-orchestrator/
 
 | Función | Descripción |
 |---|---|
-| `run_pipeline_crewai(topic, content_format, summary_style, language)` | Crea los tres agentes CrewAI, encadena las tareas con `context=[]` y ejecuta el crew secuencial |
+| `run_pipeline_crewai(topic, content_format, summary_style, language)` | Crea los tres agentes CrewAI, encadena las tareas con `context=[]`, ejecuta el crew secuencial y agrega la sección `**Sources:**` con URLs reales al contenido final |
 
 ### `graph.py`
 
@@ -111,7 +111,7 @@ agent-orchestrator/
 | `research_node` | Nodo que invoca el LLM con las herramientas de búsqueda |
 | `summarize_node` | Nodo que recibe el estado con `research` y genera el resumen |
 | `generate_content_node` | Nodo que recibe el estado con `summary` y genera el contenido final |
-| `run_pipeline_graph()` | Construye el grafo, lo compila y ejecuta con el estado inicial |
+| `run_pipeline_graph()` | Construye el grafo, lo compila, ejecuta con el estado inicial y agrega la sección `**Sources:**` con URLs reales al contenido final |
 
 ## Variables de entorno
 

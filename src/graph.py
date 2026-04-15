@@ -14,7 +14,7 @@ from langgraph.graph import StateGraph, START, END
 
 from shared.llm_factory import get_llm
 from shared.config import settings
-from agent_researcher.src.tools import web_search, scrape_webpage  # type: ignore
+from agent_researcher.src.tools import web_search, scrape_webpage, extract_sources  # type: ignore
 
 
 class PipelineState(TypedDict):
@@ -90,7 +90,8 @@ def generate_content_node(state: PipelineState) -> PipelineState:
         ("system", (
             f"You are a Creative Content Writer. "
             f"Create a {fmt} based on the provided summary. "
-            f"{lang_note} Make it publication-ready."
+            f"{lang_note} Make it publication-ready. "
+            "Do not include a references or sources section at the end."
         )),
         ("human", (
             f"Topic: {state['topic']}\n"
@@ -170,8 +171,14 @@ def run_pipeline_graph(
 
     final_state = app.invoke(initial_state)
 
+    sources = extract_sources(final_state["research"])
+    content = final_state["content"]
+    if sources:
+        sources_section = "\n\n---\n**Sources:**\n" + "\n".join(f"- {url}" for url in sources)
+        content += sources_section
+
     return {
         "research": final_state["research"],
         "summary": final_state["summary"],
-        "content": final_state["content"],
+        "content": content,
     }

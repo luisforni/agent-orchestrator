@@ -10,7 +10,7 @@ from crewai import Agent, Task, Crew, Process
 from shared.llm_factory import get_crewai_llm
 from shared.config import settings
 
-from agent_researcher.src.tools import web_search, scrape_webpage  # type: ignore
+from agent_researcher.src.tools import web_search, scrape_webpage, extract_sources  # type: ignore
 
 
 def run_pipeline_crewai(
@@ -66,12 +66,11 @@ def run_pipeline_crewai(
             f"Research the topic: **{topic}**\n\n"
             "1. Search the web for recent, relevant information\n"
             "2. Scrape 2-3 key pages for detailed content\n"
-            "3. Identify main findings, statistics, and expert opinions\n"
-            "4. Note all sources"
+            "3. Identify main findings, statistics, and expert opinions"
         ),
         expected_output=(
-            "Structured research report with: executive summary, key findings "
-            "(with sources), statistics, expert opinions, and source URLs."
+            "Structured research report with: executive summary, key findings, "
+            "statistics, and expert opinions."
         ),
         agent=researcher,
     )
@@ -94,11 +93,12 @@ def run_pipeline_crewai(
         description=(
             f"Create a {content_format} post about '{topic}' based on the summary.\n"
             f"Language: {language}\n"
-            f"Format: {content_format}"
+            f"Format: {content_format}\n"
+            "Do not include a references or sources section at the end."
         ),
         expected_output=(
             f"Complete, publication-ready {content_format} content "
-            "ready to publish without additional editing."
+            "ready to publish without additional editing. No references section."
         ),
         agent=generator,
         context=[summarize_task],
@@ -113,8 +113,17 @@ def run_pipeline_crewai(
 
     crew.kickoff()
 
+    research_text = str(research_task.output.raw) if research_task.output else ""
+    summary_text = str(summarize_task.output.raw) if summarize_task.output else ""
+    content_text = str(content_task.output.raw) if content_task.output else ""
+
+    sources = extract_sources(research_text)
+    if sources:
+        sources_section = "\n\n---\n**Sources:**\n" + "\n".join(f"- {url}" for url in sources)
+        content_text += sources_section
+
     return {
-        "research": str(research_task.output.raw) if research_task.output else "",
-        "summary": str(summarize_task.output.raw) if summarize_task.output else "",
-        "content": str(content_task.output.raw) if content_task.output else "",
+        "research": research_text,
+        "summary": summary_text,
+        "content": content_text,
     }
